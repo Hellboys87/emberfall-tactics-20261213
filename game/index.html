@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberfall Tactics — grid tactics of the hearth-guard</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%A5%3C/text%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #4a2c1e 0%, #241a16 55%, #17100d 100%);
+    color: #f3e5cf; min-height: 100vh; padding: 14px 16px 20px;
+  }
+  header {
+    max-width: 1160px; margin: 0 auto 10px; display: flex; align-items: baseline;
+    gap: 16px; flex-wrap: wrap;
+  }
+  h1 {
+    font-family: Georgia, "Times New Roman", serif; font-size: 30px; letter-spacing: 1px;
+    color: #ffb347; text-shadow: 0 2px 14px rgba(255,122,47,.45);
+  }
+  h1 .fall { color: #f3e5cf; }
+  .tagline { color: #cdb894; font-size: 13.5px; }
+  main {
+    max-width: 1160px; margin: 0 auto; display: flex; gap: 14px; align-items: flex-start;
+  }
+  .board-wrap {
+    background: #2e211b; border: 2px solid #6b4a2f; border-radius: 12px; padding: 8px;
+    box-shadow: 0 14px 44px rgba(0,0,0,.55), inset 0 0 0 1px rgba(242,193,78,.15);
+  }
+  canvas { display: block; border-radius: 6px; cursor: pointer; max-width: 100%; height: auto; }
+  .hintbar {
+    display: flex; justify-content: space-between; gap: 10px; padding: 8px 4px 2px;
+    font-size: 12.5px; color: #cdb894; flex-wrap: wrap;
+  }
+  kbd {
+    background: #453126; border: 1px solid #7a5a3d; border-bottom-width: 2px;
+    border-radius: 4px; padding: 0 5px; font-family: inherit; font-size: 11.5px; color: #f3e5cf;
+  }
+  aside {
+    width: 338px; flex: none; background: rgba(46,33,27,.94); border: 2px solid #6b4a2f;
+    border-radius: 12px; padding: 12px 14px; box-shadow: 0 14px 44px rgba(0,0,0,.5);
+    max-height: min(716px, calc(100vh - 86px)); overflow-y: auto; scrollbar-width: thin;
+  }
+  .level-line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  #level-label { font-family: Georgia, serif; font-size: 16.5px; color: #ffb347; }
+  #round-label { font-size: 12.5px; color: #cdb894; white-space: nowrap; }
+  #objective { font-size: 12.5px; color: #cdb894; margin: 3px 0 8px; font-style: italic; }
+  .phase {
+    font-weight: 700; font-size: 13.5px; padding: 6px 10px; border-radius: 8px; margin-bottom: 10px;
+  }
+  .phase.player { background: rgba(87,182,255,.16); color: #a8d8ff; border: 1px solid rgba(87,182,255,.45); }
+  .phase.enemy { background: rgba(255,83,64,.15); color: #ffb3a3; border: 1px solid rgba(255,83,64,.5); }
+  .phase.won { background: rgba(242,193,78,.18); color: #f2c14e; border: 1px solid #f2c14e; }
+  .phase.lost { background: rgba(255,83,64,.2); color: #ff8a70; border: 1px solid #ff5340; }
+  h3 {
+    font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; color: #a98d68;
+    margin: 12px 0 6px;
+  }
+  #turn-order { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600;
+    padding: 3px 8px 3px 5px; border-radius: 999px; background: #3a2a20;
+    border: 1.5px solid #57b6ff; color: #dff1ff;
+  }
+  .chip.enemy { border-color: #ff5340; color: #ffd9cf; }
+  .chip.selected { background: #5a4326; border-color: #f2c14e; box-shadow: 0 0 0 1.5px #f2c14e; }
+  .chip.active { background: #5a2c22; box-shadow: 0 0 0 1.5px #ff8a70; }
+  .chip.spent { opacity: .42; }
+  .chip-hp { color: #ffb3a3; font-size: 10.5px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid rgba(0,0,0,.5); flex: none; }
+  .dot.big { width: 14px; height: 14px; display: inline-block; vertical-align: -2px; }
+  #unit-card {
+    background: #3a2a20; border: 1px solid #6b4a2f; border-radius: 10px; padding: 10px 12px;
+    font-size: 13px;
+  }
+  .card-title { font-family: Georgia, serif; font-size: 18px; color: #fff3dd; }
+  .class-name { font-size: 13px; color: #ffb347; font-family: system-ui, sans-serif; }
+  .hpbar { height: 8px; background: #241a16; border-radius: 99px; margin: 7px 0; overflow: hidden; }
+  .hpbar > div { height: 100%; background: linear-gradient(90deg, #62d96b, #a4e88a); border-radius: 99px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 13px; color: #cdb894; }
+  .stats b { color: #f3e5cf; }
+  .terrain-line, .status, .ap { margin-top: 6px; color: #cdb894; font-size: 12.5px; }
+  .status { color: #ffb347; font-weight: 700; }
+  .ap { color: #a8d8ff; }
+  .blurb, .hint { margin-top: 7px; color: #cdb894; font-size: 12.5px; line-height: 1.45; }
+  #actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+  button {
+    font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+    background: #453126; color: #f3e5cf; border: 1.5px solid #7a5a3d;
+    border-radius: 9px; padding: 8px 13px; transition: background .12s, transform .05s;
+  }
+  button:hover:not(:disabled) { background: #5a4030; }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: .42; cursor: default; }
+  button.primary { background: #b0483a; border-color: #ff8a70; color: #fff; }
+  button.primary:hover:not(:disabled) { background: #c85544; }
+  button.active { background: #5a4326; border-color: #f2c14e; color: #ffe9b8; }
+  .forecast { display: none; margin-top: 10px; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+  .forecast.show { display: block; background: #2c1e2e; border: 1.5px solid #e05a8a; }
+  .forecast.ability { background: #33241a; border-color: #ff7a2f; line-height: 1.5; }
+  .fc-title { font-family: Georgia, serif; font-size: 15.5px; color: #fff3dd; margin-bottom: 6px; }
+  .lethal { background: #ff5340; color: #fff; font-family: system-ui, sans-serif; font-size: 10.5px;
+    font-weight: 800; padding: 2px 7px; border-radius: 99px; vertical-align: 2px; }
+  .fc-row { display: flex; justify-content: space-between; gap: 10px; padding: 2.5px 0; color: #cdb894; }
+  .fc-row b { color: #f3e5cf; text-align: right; }
+  .fc-row b.bad { color: #ff8a70; } .fc-row b.good { color: #7be495; }
+  .fc-row.counter { border-top: 1px dashed #6b4a5f; margin-top: 4px; padding-top: 6px; }
+  .controls { display: flex; gap: 7px; margin-top: 14px; }
+  .controls button { flex: 1; }
+  #end-turn { background: #2e5a8c; border-color: #57b6ff; color: #eaf6ff; }
+  #end-turn:hover:not(:disabled) { background: #38689e; }
+  .legend-row { display: flex; gap: 7px; align-items: baseline; font-size: 11.8px; color: #cdb894; padding: 2px 0; }
+  .legend-row b { color: #f3e5cf; min-width: 78px; }
+  .swatch { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0,0,0,.55); flex: none; align-self: center; }
+  #log {
+    height: 118px; overflow-y: auto; background: #241a16; border: 1px solid #543e2c;
+    border-radius: 9px; padding: 7px 10px; font-size: 12.3px; line-height: 1.5; scrollbar-width: thin;
+  }
+  .log-line { color: #cdb894; }
+  .log-line.good { color: #7be495; } .log-line.bad { color: #ff9a85; }
+  .log-line.big { color: #ffb347; font-weight: 700; }
+  #help-panel {
+    display: none; max-width: 1160px; margin: 12px auto 0; background: rgba(46,33,27,.96);
+    border: 2px solid #6b4a2f; border-radius: 12px; padding: 16px 20px; font-size: 13.5px;
+    line-height: 1.6; color: #e8dcc4;
+  }
+  #help-panel.show { display: block; }
+  #help-panel h2 { font-family: Georgia, serif; color: #ffb347; margin-bottom: 8px; font-size: 19px; }
+  #help-panel ul { margin-left: 18px; }
+  #help-panel b { color: #ffb347; }
+  @media (max-width: 980px) { main { flex-direction: column; } aside { width: 100%; max-height: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>EMBER<span class="fall">FALL</span> TACTICS</h1>
+  <div class="tagline">Four hearth-guard heroes. One last flame. A grid full of ash.</div>
+</header>
+
+<main>
+  <div class="board-wrap">
+    <canvas id="board" width="768" height="576" aria-label="Emberfall Tactics battle grid"></canvas>
+    <div class="hintbar">
+      <span><kbd>Click</kbd> select / move / target · <kbd>Right-click</kbd> cancel</span>
+      <span><kbd>Tab</kbd> next hero · <kbd>A</kbd> attack · <kbd>Q</kbd> ability · <kbd>Enter</kbd> confirm · <kbd>E</kbd> end phase</span>
+    </div>
+  </div>
+
+  <aside>
+    <div class="level-line">
+      <span id="level-label">Level 1</span>
+      <span id="round-label">Round 1</span>
+    </div>
+    <div id="objective"></div>
+    <div id="phase-label" class="phase player">Your phase</div>
+
+    <h3>Turn order (by speed)</h3>
+    <div id="turn-order"></div>
+
+    <h3>Unit</h3>
+    <div id="unit-card"></div>
+    <div id="forecast" class="forecast"></div>
+    <div id="actions"></div>
+
+    <div class="controls">
+      <button id="end-turn">End phase (E) →</button>
+      <button id="restart">↺ Restart battle</button>
+      <button id="help-btn">? Help</button>
+    </div>
+
+    <h3>Terrain</h3>
+    <div id="legend"></div>
+
+    <h3>Battle log</h3>
+    <div id="log"></div>
+  </aside>
+</main>
+
+<section id="help-panel">
+  <h2>How to play</h2>
+  <ul>
+    <li><b>Goal:</b> rout every ash creature on the map. If all four heroes fall, the hearth goes dark.
+      Clear Level 1 to face the Ember Warden in Level 2 (heroes mend 40% between battles).</li>
+    <li><b>Your phase:</b> each hero may <b>move once</b> (blue tiles) and <b>act once</b>, in any order.
+      Click a hero, click a blue tile to move, then click a bracketed foe — or press <b>Attack</b> /
+      the class <b>ability</b> first and then pick a target. Dimmed heroes are spent.</li>
+    <li><b>Forecast:</b> clicking a foe shows exact damage, hit/crit chance and the counterattack
+      before you commit. <kbd>Enter</kbd> confirms, <kbd>Esc</kbd> backs out. A <b>MISS</b> is always possible —
+      forest cover makes it likelier.</li>
+    <li><b>Combos:</b> Knight <b>Shield Bash</b> stuns the Warden out of its phase; Archer <b>Volley</b> and
+      Mage <b>Fireball</b> splash a cross of tiles (Fireball also Burns); Cleric <b>Bless</b> +3 ATK turns a
+      near-kill into a kill. Archers on Cinder Hills gain +1 range, +10 hit, +2 damage.</li>
+    <li><b>Terrain:</b> Ashwood and hills cost 2 movement and give cover; the Hearth Fort heals and
+      armours whoever holds it; meltwater and basalt block movement entirely.</li>
+    <li><b>Enemy AI:</b> ash units hunt wounded and support heroes, take kills when offered, and avoid
+      suicidal counters. Watch the red range outlines before you end your phase.</li>
+    <li><b>Keys:</b> <kbd>Tab</kbd> next hero · <kbd>A</kbd> attack · <kbd>Q</kbd> ability ·
+      <kbd>W</kbd>/<kbd>Space</kbd> wait · <kbd>Enter</kbd> confirm · <kbd>Esc</kbd> cancel · <kbd>E</kbd> end phase.</li>
+  </ul>
+</section>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
